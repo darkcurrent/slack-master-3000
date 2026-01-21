@@ -14,8 +14,8 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 
 | Feature | Description |
 |---------|-------------|
-| 🖱️ **Invisible Mouse** | Mode 1: Subtle 1px jiggle (undetectable to the naked eye) |
-| 🎲 **Brownian Motion** | Mode 2: Random wandering across the screen |
+| 🖱️ **Invisible Mouse** | Mode 1: Subtle jiggle (3px default, configurable for stubborn apps like Teams) |
+| 🎲 **Brownian Motion** | Mode 2: Oval dance + noise + Show Desktop clicks with auto-center |
 | 📱 **Touch Control** | Double-tap GPIO 4 to switch modes - no buttons needed! |
 | 🔋 **Battery Simulation** | Realistic drain (1%/hour) for authenticity |
 | 🎭 **Stealth Identity** | Appears as "MX Master 3S" by "Logitech" |
@@ -27,8 +27,10 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 
 | Mode | Behavior | Description |
 |------|----------|-------------|
-| **1** | **Pixel Jiggle** | Moves 1px right, then back left. Invisible to humans, but keeps Teams/Slack/Zoom awake. |
-| **2** | **Brownian Motion** | Randomly wanders around the screen naturally. Good for confusing cats. |
+| **1** | **Pixel Jiggle** | Moves configurable pixels right, then back left. Invisible to humans, keeps Teams/Slack/Zoom awake. |
+| **2** | **Brownian Motion** | Variable oval + smoothed noise. Clicks Show Desktop every 30-90s, then returns to center. Cats hate it! 🐈 |
+
+> 🎯 **Pro Tip:** Mode 1 fools simple apps. Mode 2 is for stubborn ones like Teams. If Mode 1 keeps you green, stick with it! 💚
 
 ### 🔄 Switch Modes
 
@@ -48,7 +50,7 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 ## 🚀 Quick Start
 
 1. **Install Library:**
-   Sketch → Include Library → Add .ZIP Library → Select `ESP32-BLE-Mouse.zip`
+   - Sketch → Include Library → Add .ZIP Library → Select `ESP32-BLE-Mouse.zip`
 
 2. **Config:**
    - Board: **Select your ESP32 Board** (e.g., ESP32 Dev Module, DOIT ESP32, etc.)
@@ -67,9 +69,29 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 Edit `slack_master_3000.ino` to customize:
 
 ```cpp
-// 🚀 Speed Settings
-#define JIGGLE_INTERVAL 1000        // Mode 1: How often to twitch (ms)
-#define BROWNIAN_INTERVAL 33        // Mode 2: Movement speed (lower = faster)
+// 🚀 Mode 1: Subtle Jiggle
+#define JIGGLE_INTERVAL 1000              // How often to twitch (ms)
+#define JIGGLE_AMPLITUDE 3                // Pixels to move (increase if Teams is stubborn)
+
+// 🌀 Mode 2: Complex Motion
+#define BROWNIAN_INTERVAL 15              // Movement speed (lower = faster)
+#define BROWNIAN_AMPLITUDE 35             // Brownian noise range
+
+// 🖥️ Show Desktop (Mode 2 only)
+#define SHOW_DESKTOP_MIN_INTERVAL 30000   // Min time between clicks (30 sec)
+#define SHOW_DESKTOP_MAX_INTERVAL 90000   // Max time between clicks (90 sec)
+
+// 📺 Display Settings (adjust for your setup)
+#define RESOLUTION_PRESET 0               // 0=1080p, 1=1440p, 2=4K
+#define SCALING_PRESET 0                  // 0=100%, 1=125%, 2=150%, 3=175%, 4=200%
+
+// 🔵 Variable Oval Motion (Mode 2 - the main dance)
+#define OVAL_A_BASE 80                    // Horizontal groove
+#define OVAL_B_BASE 50                    // Vertical groove
+#define OVAL_VARIATION 30                 // How funky the dance gets
+
+// 🎯 Smoothing (makes movements silky smooth)
+#define SMOOTHING_FACTOR 0.3              // 0.0-1.0 (lower = smoother)
 ```
 
 ---
