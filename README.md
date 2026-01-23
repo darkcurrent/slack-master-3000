@@ -5,7 +5,7 @@
 An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status **gloriously green** while you're... attending to important matters elsewhere. ☕🏖️
 
 <p align="center">
-  <img src="assets/banner.png" alt="SlackMaster 3000" width="100%">
+  <img src="assets/banner.jpg" alt="SlackMaster 3000" width="100%">
 </p>
 
 ---
@@ -16,12 +16,12 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 |---------|-------------|
 | 🖱️ **Invisible Mouse** | Mode 1: Subtle jiggle (3px default, configurable for stubborn apps like Teams) |
 | 🎲 **Brownian Motion** | Mode 2: Oval dance + noise + Show Desktop clicks with auto-center |
-| ⏰ **Shift Modes** | 3 work/break patterns: Hustle Hard, Balanced, or European Engineer 🇪🇺 |
+| ⏰ **Shift Modes** | 3 work/break patterns: 🚀 Hustle Hard, ⚖️ Balanced, or 🥐 Cool European Engineer |
 | 📱 **Dual Touch Control** | GPIO 4 for movement modes, GPIO 12 for shift modes - no buttons! |
 | 🎨 **Visual Feedback** | Mouse draws circle+line patterns (1-3 times) when switching modes |
 | 🔋 **Battery Simulation** | Persistent, realistic drain with "Logitech-style" curve. Dies & auto-replaces! |
-| 🎭 **Stealth Identity** | Appears as "MX Master 3S" by "Logitech" |
-| 🕵️‍♂️ **Paranoid Mode** | **Spoofs MAC Address** to match a real Logitech device (OUI C0:77:43) |
+| 🎭 **Digital Twin** | Appears as a **real Logitech Pebble M350** - Same firmware, serial number, even scroll behavior! [How?](docs/digital_twin_spec.md) |
+| 🕵️‍♂️ **Paranoid Mode** | Spoofs MAC, VID/PID, and BLE fingerprint. IT will need a ouija board to detect this. 👻 |
 
 ---
 
@@ -29,10 +29,10 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 
 | Mode | Behavior | Description |
 |------|----------|-------------|
-| **1** | **Pixel Jiggle** | Moves configurable pixels right, then back left. Invisible to humans, keeps Teams/Slack/Zoom awake. |
-| **2** | **Brownian Motion** | Variable oval + smoothed noise. Clicks Show Desktop every 30-90s, then returns to center. Cats hate it! 🐈 |
+| **1** | **Pixel Jiggle** | Invisible micro-movements. No scroll, no clicks - safe to use while you're at the desk! 👀 |
+| **2** | **Brownian Motion** | Full AFK mode: oval dance + random scrolls + Show Desktop clicks. For when you're truly gone. 🏖️ |
 
-> 🎯 **Pro Tip:** Mode 1 fools simple apps. Mode 2 is for stubborn ones like Teams. If Mode 1 keeps you green, stick with it! 💚
+> 🎯 **Pro Tip:** Mode 1 won't disturb you if you're reading or in a meeting. Mode 2 is for when you're getting coffee. ☕
 
 ---
 
@@ -50,18 +50,17 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 
 ## 🔄 Mode Switching & Visual Feedback
 
-### Movement Modes (GPIO 4)
+### Touch Controls
 
-**Double-tap GPIO 4 (T0)** to toggle between Pixel Jiggle ↔ Brownian Motion.
+No buttons required! Control modes by simply touching the GPIO pins on your ESP32 board with your finger.
 
-- **Feedback:** Mouse draws 1-2 circle+line patterns (○—) in top-left corner
+| Control | 1st Tap | 2nd Tap | 3rd Tap |
+|---------|---------|---------|---------|
+| **GPIO 4 (T0)** | 🎯 Pixel Jiggle | 🌀 Brownian Motion | - |
+| **GPIO 12 (T5)** | 🚀 Continuous | ⚖️ Balanced | 🥐 Relaxed |
 
-### Shift Modes (GPIO 12)
-
-**Double-tap GPIO 12 (T5)** to cycle: Continuous → Balanced → Relaxed → (repeat)
-
-- **Feedback:** Mouse draws 1-3 circle+line patterns (○—) in top-left corner
-
+> 💡 **Visual Feedback:** After each mode switch, the mouse draws circle+line patterns (○—) in the top-left corner. Count the patterns to know which mode you're in!
+>
 > 💡 **Tip:** No need for buttons! Just touch the bare GPIO pin with your finger. High sensitivity settings make it work perfectly.
 >
 > ⚡ **Safety:** Before touching pins, touch the ESP32's metal shield first to discharge static electricity and protect the chip!
@@ -97,18 +96,15 @@ No fake 100% forever here! SlackMaster 3000 features a **hyper-realistic battery
 
 ## 🚀 Quick Start
 
-1. **Install Library:**
-   - Sketch → Include Library → Add .ZIP Library → Select `ESP32-BLE-Mouse.zip`
+1. **Install Library:** Sketch → Include Library → Add .ZIP Library → Select `ESP32-BLE-Mouse.zip`
 
-2. **Config:**
-   - Board: **Select your ESP32 Board** (e.g., ESP32 Dev Module, DOIT ESP32, etc.)
+2. **Config:** Board: **Select your ESP32 Board** (e.g., ESP32 Dev Module, DOIT ESP32, etc.)
 
-3. **Compile & Upload:**
-   - Upload `slack_master_3000.ino`
+3. **Compile & Upload:** Upload `slack_master_3000.ino`
 
-4. **Pair:**
-   - Connect to **"MX Master 3S"** via Bluetooth
-   - Enjoy your newfound freedom 🏝️
+4. **Pair:** Connect to **"MX Master 3S"** via Bluetooth.
+
+5. Enjoy your newfound freedom 🏝️
 
 ---
 
@@ -161,11 +157,23 @@ Please use responsibly and in accordance with your employer's policies. We are n
 - **Power Source:** Only use reliable USB power sources. Unreliable power supplies may pose electric shock risks.
 - **Static Discharge:** Before touching GPIO pins, touch the ESP32's metal shield to ground yourself and discharge static electricity. This protects the sensitive electronics from ESD damage.
 
+### ⚖️ Legal Notice
+
+This project is provided for **educational and research purposes only**.
+
+- This is **NOT** an official Logitech product and is not endorsed by Logitech
+- We are not affiliated with Logitech International S.A. in any way
+- "Logitech" and "Pebble" are registered trademarks of Logitech International S.A.
+- Device fingerprinting is implemented for interoperability research and BLE protocol learning
+- **Do not** use this project to misrepresent hardware identity for fraudulent purposes
+- **Do not** sell devices using this code as "genuine" branded products
+- The authors assume no liability for misuse of this software
+
 ---
 
 ## 📜 License
 
-MIT License - Do whatever you want with it, just don't blame us! 🤷
+MIT License - See [LICENSE](LICENSE) for details.
 
 ---
 

@@ -21,7 +21,7 @@
  * NOTE: Use ESP32 Board Package version 2.0.17
  */
 
-#include <BleMouse.h>
+#include "BleMouse.h"
 #include <esp_mac.h>
 #include "feedback.h"
 #include "battery_manager.h"
@@ -29,9 +29,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // DEVICE CONFIGURATION
 // ═══════════════════════════════════════════════════════════════════════════
-#define DEVICE_NAME "MX Master 3S"           // Bluetooth device name
+#define DEVICE_NAME "Logitech Pebble"        // Bluetooth device name
 #define DEVICE_MANUFACTURER "Logitech"       // Manufacturer string
-// Battery configuration moved to battery_manager.h/cpp
+#define FIRMWARE_VERSION "MPM18.00_0007"      // Firmware version string (matches real device)
 
 // Logitech MAC Address OUI
 // Uses C0:77:43 (Logitech) + Random ending
@@ -201,6 +201,20 @@ float ovalMorphAngle = 0;
 float smoothedX = 0;
 float smoothedY = 0;
 
+// Random Scroll Simulation
+unsigned long lastScrollTime = 0;
+unsigned long nextScrollInterval = 0;
+#if TEST_MODE
+  #define SCROLL_MIN_INTERVAL (5UL * 1000UL)   // 5 seconds in test mode
+  #define SCROLL_MAX_INTERVAL (15UL * 1000UL)  // 15 seconds in test mode
+#else
+  #define SCROLL_MIN_INTERVAL (60UL * 1000UL)  // 1 minute
+  #define SCROLL_MAX_INTERVAL (300UL * 1000UL) // 5 minutes
+#endif
+
+// Sleep state tracking (for logging)
+bool wasOnBreak = false;
+
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS
 // ═══════════════════════════════════════════════════════════════════════════
@@ -343,6 +357,7 @@ void setup() {
   
   Serial.println("BLE Mouse initialized.");
   Serial.print("Device: "); Serial.println(DEVICE_NAME);
+  Serial.print("Firmware: "); Serial.println(FIRMWARE_VERSION);
   Serial.println("\n--- CONTROLS ---");
   Serial.println("Double-tap GPIO 4:  Switch Movement Mode");
   Serial.println("Double-tap GPIO 12: Switch Shift Mode");
@@ -399,6 +414,7 @@ void updateShiftState(unsigned long now) {
   // Continuous mode never takes breaks
   if (currentShiftMode == 1) {
     isTakingBreak = false;
+    wasOnBreak = false;
     return;
   }
   
@@ -408,6 +424,16 @@ void updateShiftState(unsigned long now) {
     isTakingBreak = !isTakingBreak;
     calculateNextStateDuration();
   }
+  
+  // Sleep/Wake logging (only log on state change)
+  if (isTakingBreak && !wasOnBreak) {
+    Serial.println("[SLEEP] ☕ On break, entering sleep mode...");
+    wasOnBreak = true;
+  } else if (!isTakingBreak && wasOnBreak) {
+    Serial.println("[WAKE] Break over, waking up...");
+    delay(random(1000, 2000)); // Simulate wake delay
+    wasOnBreak = false;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -415,7 +441,7 @@ void updateShiftState(unsigned long now) {
 // ═══════════════════════════════════════════════════════════════════════════
 void executeMouseMovement(unsigned long now) {
   if (currentMovementMode == 1) {
-    // MODE 1: Subtle Jiggle
+    // MODE 1: Subtle Jiggle (Non-intrusive - no scroll, user might be watching)
     if (now - lastMouseAction >= JIGGLE_INTERVAL) {
       bleMouse.move(JIGGLE_AMPLITUDE, 0);
       delay(10);
@@ -425,7 +451,23 @@ void executeMouseMovement(unsigned long now) {
     }
   } 
   else {
-    // MODE 2: Brownian Motion + Circular Overlay + Show Desktop
+    // MODE 2: Brownian Motion + Circular Overlay + Show Desktop + Random Scroll
+    
+    // Random Scroll Simulation (Mode 2 only - user is AFK)
+    if (nextScrollInterval == 0) {
+      nextScrollInterval = random(SCROLL_MIN_INTERVAL, SCROLL_MAX_INTERVAL + 1);
+      lastScrollTime = now;
+    }
+    
+    if (now - lastScrollTime >= nextScrollInterval) {
+      int scrollAmount = random(-3, 4); // -3 to +3 lines
+      if (scrollAmount != 0) {
+        bleMouse.move(0, 0, scrollAmount);
+        Serial.printf("[SCROLL] Random scroll: %d lines\n", scrollAmount);
+      }
+      nextScrollInterval = random(SCROLL_MIN_INTERVAL, SCROLL_MAX_INTERVAL + 1);
+      lastScrollTime = now;
+    }
     
     // Check if it's time for Show Desktop click
     if (nextShowDesktopInterval == 0) {

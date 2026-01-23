@@ -11,7 +11,7 @@
 #ifndef FEEDBACK_H
 #define FEEDBACK_H
 
-#include <BleMouse.h>
+#include "BleMouse.h"
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FEEDBACK CONFIGURATION

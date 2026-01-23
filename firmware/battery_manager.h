@@ -2,7 +2,7 @@
 #define BATTERY_MANAGER_H
 
 #include <Arduino.h>
-#include <BleMouse.h>
+#include "BleMouse.h"
 #include <Preferences.h>
 
 class BatteryManager {
