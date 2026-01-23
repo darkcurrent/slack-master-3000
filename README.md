@@ -16,14 +16,16 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 |---------|-------------|
 | 🖱️ **Invisible Mouse** | Mode 1: Subtle jiggle (3px default, configurable for stubborn apps like Teams) |
 | 🎲 **Brownian Motion** | Mode 2: Oval dance + noise + Show Desktop clicks with auto-center |
-| 📱 **Touch Control** | Double-tap GPIO 4 to switch modes - no buttons needed! |
+| ⏰ **Shift Modes** | 3 work/break patterns: Hustle Hard, Balanced, or European Engineer 🇪🇺 |
+| 📱 **Dual Touch Control** | GPIO 4 for movement modes, GPIO 12 for shift modes - no buttons! |
+| 🎨 **Visual Feedback** | Mouse draws circle+line patterns (1-3 times) when switching modes |
 | 🔋 **Battery Simulation** | Realistic drain (1%/hour) for authenticity |
 | 🎭 **Stealth Identity** | Appears as "MX Master 3S" by "Logitech" |
 | 🕵️‍♂️ **Paranoid Mode** | **Spoofs MAC Address** to match a real Logitech device (OUI C0:77:43) |
 
 ---
 
-## 🎮 Modes
+## 🎮 Movement Modes
 
 | Mode | Behavior | Description |
 |------|----------|-------------|
@@ -32,10 +34,37 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 
 > 🎯 **Pro Tip:** Mode 1 fools simple apps. Mode 2 is for stubborn ones like Teams. If Mode 1 keeps you green, stick with it! 💚
 
-### 🔄 Switch Modes
+---
 
-**Double-tap GPIO 4 (T0)** to toggle between modes.
-> 💡 **Tip:** No need for buttons! Just touching the bare GPIO 4 pin with your finger works perfectly due to high sensitivity settings.
+## ⏰ Shift Modes (Work/Break Patterns)
+
+| Mode | Work Duration | Break Duration | Description |
+|------|---------------|----------------|-------------|
+| **1** | ∞ | None | **Continuous** - For the grindset 💪 Never stops, never slows down |
+| **2** | 40-55 min | 5-10 min | **Balanced** - Ideal worker pattern. Default mode for sustainable productivity |
+| **3** | 25-40 min | 12-20 min | **Relaxed** - European engineer lifestyle ☕ Coffee breaks > burnout |
+
+> 😴 **During breaks:** Mouse movement pauses automatically. Resume work when break ends!
+
+---
+
+## 🔄 Mode Switching & Visual Feedback
+
+### Movement Modes (GPIO 4)
+
+**Double-tap GPIO 4 (T0)** to toggle between Pixel Jiggle ↔ Brownian Motion.
+
+- **Feedback:** Mouse draws 1-2 circle+line patterns (○—) in top-left corner
+
+### Shift Modes (GPIO 12)
+
+**Double-tap GPIO 12 (T5)** to cycle: Continuous → Balanced → Relaxed → (repeat)
+
+- **Feedback:** Mouse draws 1-3 circle+line patterns (○—) in top-left corner
+
+> 💡 **Tip:** No need for buttons! Just touch the bare GPIO pin with your finger. High sensitivity settings make it work perfectly.
+>
+> ⚡ **Safety:** Before touching pins, touch the ESP32's metal shield first to discharge static electricity and protect the chip!
 
 ---
 
@@ -107,6 +136,11 @@ Please use responsibly and in accordance with your employer's policies. We are n
 - Becoming too relaxed 😴
 - Your cat attacking the screen because of Mode 2 🐈
 - IT Dept scratching their heads why a "Logitech" mouse consumes so much coffee ☕
+
+### ⚡ Electrical Safety
+
+- **Power Source:** Only use reliable USB power sources. Unreliable power supplies may pose electric shock risks.
+- **Static Discharge:** Before touching GPIO pins, touch the ESP32's metal shield to ground yourself and discharge static electricity. This protects the sensitive electronics from ESD damage.
 
 ---
 

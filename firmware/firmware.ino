@@ -6,11 +6,14 @@
  * 
  * An ESP32-based BLE Mouse jiggler that keeps your computer awake.
  * 
- * MODES:
- * - Mode 1: 1px Jiggle (Subtle left-right movement)
+ * MOVEMENT MODES (Double-tap GPIO 4):
+ * - Mode 1: Pixel Jiggle (Subtle left-right movement) [DEFAULT]
  * - Mode 2: Brownian Motion (Random wandering)
  * 
- * CONTROL: Double-tap the touch pin (GPIO 4) to switch modes
+ * SHIFT MODES (Double-tap GPIO 12):
+ * - Mode 1: Continuous (Always active, no breaks)
+ * - Mode 2: Balanced (40-55min work, 5-10min break) [DEFAULT]
+ * - Mode 3: Relaxed (25-40min work, 12-20min break) 🇪🇺
  * 
  * REQUIRED LIBRARY:
  * ESP32-BLE-Mouse by T-vK: https://github.com/T-vK/ESP32-BLE-Mouse
@@ -20,6 +23,7 @@
 
 #include <BleMouse.h>
 #include <esp_mac.h>
+#include "feedback.h"
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DEVICE CONFIGURATION
@@ -36,7 +40,8 @@ uint8_t newMACAddress[] = {0xC0, 0x77, 0x43, 0xE2, 0x19, 0x84}; // Ends in 1984 
 // ═══════════════════════════════════════════════════════════════════════════
 // TOUCH CONFIGURATION
 // ═══════════════════════════════════════════════════════════════════════════
-#define TOUCH_PIN T0                         // GPIO 4 - Touch sensor pin
+#define MOVEMENT_TOUCH_PIN T0                // GPIO 4 - Movement mode switch
+#define SHIFT_TOUCH_PIN T5                   // GPIO 12 - Shift mode switch
 #define TOUCH_THRESHOLD 80                   // Sensitivity (higher = more sensitive)
 #define DOUBLE_TAP_TIME 500                  // Max time for double-tap (ms)
 
@@ -44,9 +49,9 @@ uint8_t newMACAddress[] = {0xC0, 0x77, 0x43, 0xE2, 0x19, 0x84}; // Ends in 1984 
 // MOUSE CONFIGURATION
 // ═══════════════════════════════════════════════════════════════════════════
 #define JIGGLE_INTERVAL 1000                 // Mode 1: Interval (ms)
-#define JIGGLE_AMPLITUDE 3                   // Mode 1: Pixels to move (increase if Teams doesn't detect)
-#define BROWNIAN_INTERVAL 15                 // Mode 2: Movement speed in ms (lower = faster)
-#define BROWNIAN_AMPLITUDE 35                // Mode 2: Movement range in pixels (increased!)
+#define JIGGLE_AMPLITUDE 3                   // Mode 1: Pixels to move
+#define BROWNIAN_INTERVAL 15                 // Mode 2: Movement speed in ms
+#define BROWNIAN_AMPLITUDE 35                // Mode 2: Movement range in pixels
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SHOW DESKTOP CONFIGURATION (Mode 2 only)
@@ -93,6 +98,48 @@ uint8_t newMACAddress[] = {0xC0, 0x77, 0x43, 0xE2, 0x19, 0x84}; // Ends in 1984 
 #endif
 
 // ═══════════════════════════════════════════════════════════════════════════
+// TEST MODE - Set to true for quick testing (short durations)
+// ═══════════════════════════════════════════════════════════════════════════
+#define TEST_MODE false  // ⚠️ SET TO false FOR PRODUCTION!
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SHIFT MODE TIMING CONFIGURATION (in milliseconds)
+// ═══════════════════════════════════════════════════════════════════════════
+// Mode 1: Continuous - No breaks
+#define CONTINUOUS_WORK_MIN 0
+#define CONTINUOUS_WORK_MAX 0
+#define CONTINUOUS_BREAK_MIN 0
+#define CONTINUOUS_BREAK_MAX 0
+
+#if TEST_MODE
+  // TEST TIMINGS: Seconds instead of minutes
+  // Mode 2: Balanced
+  #define BALANCED_WORK_MIN (5UL * 1000UL)    // 5 seconds
+  #define BALANCED_WORK_MAX (10UL * 1000UL)   // 10 seconds
+  #define BALANCED_BREAK_MIN (3UL * 1000UL)   // 3 seconds
+  #define BALANCED_BREAK_MAX (5UL * 1000UL)   // 5 seconds
+  
+  // Mode 3: Relaxed
+  #define RELAXED_WORK_MIN (4UL * 1000UL)     // 4 seconds
+  #define RELAXED_WORK_MAX (8UL * 1000UL)     // 8 seconds
+  #define RELAXED_BREAK_MIN (5UL * 1000UL)    // 5 seconds
+  #define RELAXED_BREAK_MAX (8UL * 1000UL)    // 8 seconds
+#else
+  // PRODUCTION TIMINGS: Minutes
+  // Mode 2: Balanced - Ideal worker pattern
+  #define BALANCED_WORK_MIN (40UL * 60UL * 1000UL)   // 40 minutes
+  #define BALANCED_WORK_MAX (55UL * 60UL * 1000UL)   // 55 minutes
+  #define BALANCED_BREAK_MIN (5UL * 60UL * 1000UL)   // 5 minutes
+  #define BALANCED_BREAK_MAX (10UL * 60UL * 1000UL)  // 10 minutes
+  
+  // Mode 3: Relaxed - European engineer lifestyle 🇪🇺
+  #define RELAXED_WORK_MIN (25UL * 60UL * 1000UL)    // 25 minutes
+  #define RELAXED_WORK_MAX (40UL * 60UL * 1000UL)    // 40 minutes
+  #define RELAXED_BREAK_MIN (12UL * 60UL * 1000UL)   // 12 minutes
+  #define RELAXED_BREAK_MAX (20UL * 60UL * 1000UL)   // 20 minutes
+#endif
+
+// ═══════════════════════════════════════════════════════════════════════════
 // OVAL MOTION CONFIGURATION (Mode 2 - variable ellipse)
 // ═══════════════════════════════════════════════════════════════════════════
 #define OVAL_ENABLED true                    // Enable oval motion overlay
@@ -105,17 +152,28 @@ uint8_t newMACAddress[] = {0xC0, 0x77, 0x43, 0xE2, 0x19, 0x84}; // Ends in 1984 
 // ═══════════════════════════════════════════════════════════════════════════
 // SMOOTHING CONFIGURATION (for Brownian motion only)
 // ═══════════════════════════════════════════════════════════════════════════
-#define SMOOTHING_FACTOR 0.3                 // 0.0-1.0 (lower = smoother, higher = more responsive)
+#define SMOOTHING_FACTOR 0.3                 // 0.0-1.0 (lower = smoother)
 
 // ═══════════════════════════════════════════════════════════════════════════
-// BLE OBJECT
+// BLE OBJECT & FEEDBACK
 // ═══════════════════════════════════════════════════════════════════════════
 BleMouse bleMouse(DEVICE_NAME, DEVICE_MANUFACTURER, BATTERY_INITIAL);
+MouseFeedback feedback;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // GLOBAL VARIABLES
 // ═══════════════════════════════════════════════════════════════════════════
-int currentMode = 1;  // 1 = Jiggle, 2 = Brownian
+
+// Movement Mode: 1 = Jiggle (default), 2 = Brownian
+int currentMovementMode = 1;
+
+// Shift Mode: 1 = Continuous, 2 = Balanced (default), 3 = Relaxed
+int currentShiftMode = 2;
+
+// Shift State
+bool isTakingBreak = false;
+unsigned long shiftStateStartTime = 0;
+unsigned long currentStateDuration = 0;
 
 // Timers
 unsigned long lastMouseAction = 0;
@@ -124,18 +182,23 @@ unsigned long lastBatteryUpdate = 0;
 // Battery simulation
 uint8_t batteryLevel = BATTERY_INITIAL;
 
-// Touch detection
-unsigned long lastTouchTime = 0;
-int touchCount = 0;
-bool wasTouched = false;
+// Movement mode touch detection (GPIO 4)
+unsigned long lastMovementTouchTime = 0;
+int movementTouchCount = 0;
+bool wasMovementTouched = false;
+
+// Shift mode touch detection (GPIO 12)
+unsigned long lastShiftTouchTime = 0;
+int shiftTouchCount = 0;
+bool wasShiftTouched = false;
 
 // Show Desktop (Mode 2)
 unsigned long lastShowDesktop = 0;
 unsigned long nextShowDesktopInterval = 0;
 
 // Oval motion state (Mode 2)
-float ovalAngle = 0;           // Current position on oval
-float ovalMorphAngle = 0;      // Controls oval shape change
+float ovalAngle = 0;
+float ovalMorphAngle = 0;
 
 // Smoothing state (exponential moving average)
 float smoothedX = 0;
@@ -162,10 +225,8 @@ void moveDirection(int totalX, int totalY) {
   }
 }
 
-// Move to bottom-right corner: Multiple passes to ensure reaching absolute corner
-// This handles display scaling issues (125%, 150%, etc.)
+// Move to bottom-right corner
 void moveToCorner() {
-  // Pass 1: Large movement to get close to corner
   Serial.println("  -> Pass 1: Moving RIGHT (10000px)...");
   moveDirection(10000, 0);
   delay(30);
@@ -174,33 +235,88 @@ void moveToCorner() {
   moveDirection(0, 10000);
   delay(30);
   
-  // Pass 2: Extra nudges to guarantee hitting absolute edge
   Serial.println("  -> Pass 2: Extra nudge RIGHT...");
   moveDirection(2000, 0);
   delay(20);
   
   Serial.println("  -> Pass 2: Extra nudge DOWN...");
   moveDirection(0, 2000);
-  delay(100);  // Wait for OS to process all movements
+  delay(100);
   
   Serial.println("  -> Corner reached!");
 }
 
-// Move to screen center using top-left corner as guaranteed reference point
-// Goes to (0,0) first with large negative movements, then moves to center
+// Move to screen center
 void moveToCenter() {
-  // Step 1: Go to top-left corner (0, 0) - guaranteed with negative overshoot
   Serial.println("  -> Going to top-left (0,0) first...");
   moveDirection(-10000, -10000);
   delay(50);
   
-  // Step 2: Move to center from (0, 0) with positive values
   int centerX = (int)((SCREEN_WIDTH / 2) * SCALING_FACTOR);
   int centerY = (int)((SCREEN_HEIGHT / 2) * SCALING_FACTOR);
   Serial.printf("  -> Moving to center (+%d, +%d) [scale %.0f%%]...\n", centerX, centerY, SCALING_FACTOR * 100);
   moveDirection(centerX, centerY);
 }
 
+// Get shift mode name for display
+const char* getShiftModeName(int mode) {
+  switch(mode) {
+    case 1: return "Continuous";
+    case 2: return "Balanced";
+    case 3: return "Relaxed";
+    default: return "Unknown";
+  }
+}
+
+// Get movement mode name for display
+const char* getMovementModeName(int mode) {
+  switch(mode) {
+    case 1: return "Pixel Jiggle";
+    case 2: return "Brownian Motion";
+    default: return "Unknown";
+  }
+}
+
+// Calculate random duration for current shift mode
+void calculateNextStateDuration() {
+  if (currentShiftMode == 1) {
+    // Continuous mode - no breaks
+    currentStateDuration = 0;
+    return;
+  }
+  
+  unsigned long workMin, workMax, breakMin, breakMax;
+  
+  if (currentShiftMode == 2) {
+    workMin = BALANCED_WORK_MIN;
+    workMax = BALANCED_WORK_MAX;
+    breakMin = BALANCED_BREAK_MIN;
+    breakMax = BALANCED_BREAK_MAX;
+  } else {
+    workMin = RELAXED_WORK_MIN;
+    workMax = RELAXED_WORK_MAX;
+    breakMin = RELAXED_BREAK_MIN;
+    breakMax = RELAXED_BREAK_MAX;
+  }
+  
+  if (isTakingBreak) {
+    currentStateDuration = random(breakMin, breakMax + 1);
+  } else {
+    currentStateDuration = random(workMin, workMax + 1);
+  }
+  
+  shiftStateStartTime = millis();
+  
+  unsigned long durationMin = currentStateDuration / 60000;
+  Serial.printf("[SHIFT] %s started (%lu min) - Mode: %s\n", 
+    isTakingBreak ? "Break" : "Work",
+    durationMin,
+    getShiftModeName(currentShiftMode));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SETUP
+// ═══════════════════════════════════════════════════════════════════════════
 void setup() {
   Serial.begin(115200);
   
@@ -221,18 +337,34 @@ void setup() {
   // Initialize BLE Mouse
   bleMouse.begin();
   
+  // Initialize feedback module
+  feedback.begin(&bleMouse, SCREEN_WIDTH, SCREEN_HEIGHT, SCALING_FACTOR);
+  
   Serial.println("BLE Mouse initialized.");
   Serial.print("Device: "); Serial.println(DEVICE_NAME);
-  Serial.println("Double-tap GPIO 4 to switch modes.\n");
+  Serial.println("\n--- CONTROLS ---");
+  Serial.println("Double-tap GPIO 4:  Switch Movement Mode");
+  Serial.println("Double-tap GPIO 12: Switch Shift Mode");
+  Serial.printf("\n--- DEFAULTS ---\n");
+  Serial.printf("Movement Mode: %s\n", getMovementModeName(currentMovementMode));
+  Serial.printf("Shift Mode: %s\n\n", getShiftModeName(currentShiftMode));
   
   randomSeed(esp_random());
+  
+  // Initialize shift state (start working)
+  isTakingBreak = false;
+  calculateNextStateDuration();
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// MAIN LOOP
+// ═══════════════════════════════════════════════════════════════════════════
 void loop() {
   unsigned long now = millis();
   
-  // 1. Check Touch
-  checkTouch(now);
+  // 1. Check Touch Inputs
+  checkMovementTouch(now);
+  checkShiftTouch(now);
   
   // 2. Battery Simulation
   if (now - lastBatteryUpdate >= BATTERY_DROP_INTERVAL) {
@@ -255,9 +387,41 @@ void loop() {
     return;
   }
   
-  // 4. Mouse Logic
-  if (currentMode == 1) {
-    // MODE 1: Subtle Jiggle (configurable amplitude)
+  // 4. Shift Mode State Machine
+  updateShiftState(now);
+  
+  // 5. Mouse Logic (only if not on break)
+  if (!isTakingBreak) {
+    executeMouseMovement(now);
+  }
+  
+  delay(10);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SHIFT STATE MACHINE
+// ═══════════════════════════════════════════════════════════════════════════
+void updateShiftState(unsigned long now) {
+  // Continuous mode never takes breaks
+  if (currentShiftMode == 1) {
+    isTakingBreak = false;
+    return;
+  }
+  
+  // Check if current state duration has elapsed
+  if (currentStateDuration > 0 && (now - shiftStateStartTime >= currentStateDuration)) {
+    // Toggle state
+    isTakingBreak = !isTakingBreak;
+    calculateNextStateDuration();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MOUSE MOVEMENT EXECUTION
+// ═══════════════════════════════════════════════════════════════════════════
+void executeMouseMovement(unsigned long now) {
+  if (currentMovementMode == 1) {
+    // MODE 1: Subtle Jiggle
     if (now - lastMouseAction >= JIGGLE_INTERVAL) {
       bleMouse.move(JIGGLE_AMPLITUDE, 0);
       delay(10);
@@ -271,35 +435,28 @@ void loop() {
     
     // Check if it's time for Show Desktop click
     if (nextShowDesktopInterval == 0) {
-      // Initialize first interval
       nextShowDesktopInterval = random(SHOW_DESKTOP_MIN_INTERVAL, SHOW_DESKTOP_MAX_INTERVAL + 1);
       lastShowDesktop = now;
     }
     
     if (now - lastShowDesktop >= nextShowDesktopInterval) {
-      // Step 1: Move to bottom-right corner (sequential: right then down)
       Serial.println("[MODE 2] Moving to bottom-right corner...");
       moveToCorner();
       delay(200);
       
-      // Step 2: First click (Show Desktop - minimize windows)
       bleMouse.click(MOUSE_LEFT);
       Serial.println("[MODE 2] Show Desktop clicked! (minimizing)");
       
-      // Step 3: Wait 2 seconds
       delay(2000);
       
-      // Step 4: Second click (restore windows)
       bleMouse.click(MOUSE_LEFT);
       Serial.println("[MODE 2] Show Desktop clicked! (restoring)");
       delay(300);
       
-      // Step 5: Move to screen center
       moveToCenter();
       delay(200);
       Serial.println("[MODE 2] Moved to center.");
       
-      // Set next random interval
       nextShowDesktopInterval = random(SHOW_DESKTOP_MIN_INTERVAL, SHOW_DESKTOP_MAX_INTERVAL + 1);
       lastShowDesktop = millis();
       Serial.printf("[MODE 2] Next Show Desktop in %lu seconds\n", nextShowDesktopInterval / 1000);
@@ -307,60 +464,86 @@ void loop() {
     
     // Complex motion: Variable Oval + Smoothed Brownian noise
     if (now - lastMouseAction >= BROWNIAN_INTERVAL) {
-      // Oval overlay (ellipse with slowly changing a/b axes)
       float ovalX = 0;
       float ovalY = 0;
       if (OVAL_ENABLED) {
-        // Calculate current semi-axes (they vary over time)
         float currentA = OVAL_A_BASE + OVAL_VARIATION * sin(ovalMorphAngle);
-        float currentB = OVAL_B_BASE + OVAL_VARIATION * cos(ovalMorphAngle * 0.7);  // Different rate
+        float currentB = OVAL_B_BASE + OVAL_VARIATION * cos(ovalMorphAngle * 0.7);
         
-        // Calculate position on oval
         ovalX = currentA * cos(ovalAngle);
         ovalY = currentB * sin(ovalAngle);
         
-        // Update angles
         ovalAngle += OVAL_SPEED;
         ovalMorphAngle += OVAL_MORPH_SPEED;
         if (ovalAngle > 2 * PI) ovalAngle -= 2 * PI;
         if (ovalMorphAngle > 2 * PI) ovalMorphAngle -= 2 * PI;
       }
       
-      // Base Brownian motion (random noise) - smaller amplitude as noise on top of oval
       float rawBrownianX = random(-BROWNIAN_AMPLITUDE, BROWNIAN_AMPLITUDE + 1);
       float rawBrownianY = random(-BROWNIAN_AMPLITUDE, BROWNIAN_AMPLITUDE + 1);
       
-      // Apply exponential smoothing to Brownian only (NOT to oval or Show Desktop moves)
       smoothedX = SMOOTHING_FACTOR * rawBrownianX + (1 - SMOOTHING_FACTOR) * smoothedX;
       smoothedY = SMOOTHING_FACTOR * rawBrownianY + (1 - SMOOTHING_FACTOR) * smoothedY;
       
-      // Combined movement: Oval (main pattern) + Smoothed Brownian (subtle noise)
       int totalX = (int)(ovalX + smoothedX);
       int totalY = (int)(ovalY + smoothedY);
       bleMouse.move(totalX, totalY);
       lastMouseAction = now;
     }
   }
-  
-  delay(10);
 }
 
-void checkTouch(unsigned long now) {
-  int touchValue = touchRead(TOUCH_PIN);
+// ═══════════════════════════════════════════════════════════════════════════
+// TOUCH HANDLERS
+// ═══════════════════════════════════════════════════════════════════════════
+void checkMovementTouch(unsigned long now) {
+  int touchValue = touchRead(MOVEMENT_TOUCH_PIN);
   bool isTouched = touchValue < TOUCH_THRESHOLD;
   
-  if (isTouched && !wasTouched) {
-    if (now - lastTouchTime > DOUBLE_TAP_TIME) touchCount = 0;
+  if (isTouched && !wasMovementTouched) {
+    if (now - lastMovementTouchTime > DOUBLE_TAP_TIME) movementTouchCount = 0;
     
-    touchCount++;
-    lastTouchTime = now;
-    Serial.printf("[TOUCH] %d/2 (Val: %d)\n", touchCount, touchValue);
+    movementTouchCount++;
+    lastMovementTouchTime = now;
+    Serial.printf("[MOVEMENT TOUCH] %d/2 (Val: %d)\n", movementTouchCount, touchValue);
     
-    if (touchCount >= 2) {
-      currentMode = (currentMode == 1) ? 2 : 1;
-      Serial.printf("\n>>> MODE CHANGED TO: %d <<<\n\n", currentMode);
-      touchCount = 0;
+    if (movementTouchCount >= 2) {
+      // Toggle movement mode
+      currentMovementMode = (currentMovementMode == 1) ? 2 : 1;
+      Serial.printf("\n>>> MOVEMENT MODE: %s <<<\n\n", getMovementModeName(currentMovementMode));
+      movementTouchCount = 0;
+      
+      // Show feedback (1 or 2 patterns)
+      feedback.showMode(currentMovementMode);
     }
   }
-  wasTouched = isTouched;
+  wasMovementTouched = isTouched;
+}
+
+void checkShiftTouch(unsigned long now) {
+  int touchValue = touchRead(SHIFT_TOUCH_PIN);
+  bool isTouched = touchValue < TOUCH_THRESHOLD;
+  
+  if (isTouched && !wasShiftTouched) {
+    if (now - lastShiftTouchTime > DOUBLE_TAP_TIME) shiftTouchCount = 0;
+    
+    shiftTouchCount++;
+    lastShiftTouchTime = now;
+    Serial.printf("[SHIFT TOUCH] %d/2 (Val: %d)\n", shiftTouchCount, touchValue);
+    
+    if (shiftTouchCount >= 2) {
+      // Cycle shift mode: 1 -> 2 -> 3 -> 1
+      currentShiftMode = (currentShiftMode % 3) + 1;
+      Serial.printf("\n>>> SHIFT MODE: %s <<<\n\n", getShiftModeName(currentShiftMode));
+      shiftTouchCount = 0;
+      
+      // Reset shift state when mode changes
+      isTakingBreak = false;
+      calculateNextStateDuration();
+      
+      // Show feedback (1, 2, or 3 patterns)
+      feedback.showMode(currentShiftMode);
+    }
+  }
+  wasShiftTouched = isTouched;
 }
