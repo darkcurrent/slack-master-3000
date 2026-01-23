@@ -90,13 +90,12 @@ No fake 100% forever here! SlackMaster 3000 features a **hyper-realistic battery
 
 - ESP32 Development Board
 - ESP32 Board Package **2.0.17** (v3.x is incompatible!)
-- [ESP32-BLE-Mouse](https://github.com/T-vK/ESP32-BLE-Mouse/archive/master.zip)
 
 ---
 
 ## 🚀 Quick Start
 
-1. **Install Library:** Sketch → Include Library → Add .ZIP Library → Select `ESP32-BLE-Mouse.zip`
+1. **Open Project:** Open `firmware/firmware.ino` in Arduino IDE.
 
 2. **Config:** Board: **Select your ESP32 Board** (e.g., ESP32 Dev Module, DOIT ESP32, etc.)
 

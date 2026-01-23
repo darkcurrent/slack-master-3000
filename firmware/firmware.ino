@@ -15,8 +15,8 @@
  * - Mode 2: Balanced (40-55min work, 5-10min break) [DEFAULT]
  * - Mode 3: Relaxed (25-40min work, 12-20min break) 🇪🇺
  * 
- * REQUIRED LIBRARY:
- * ESP32-BLE-Mouse by T-vK: https://github.com/T-vK/ESP32-BLE-Mouse
+ * INCLUDED LIBRARY:
+ * ESP32-BLE-Mouse (Local version customized for SlackMaster 3000)
  * 
  * NOTE: Use ESP32 Board Package version 2.0.17
  */
