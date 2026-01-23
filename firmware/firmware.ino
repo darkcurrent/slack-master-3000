@@ -100,7 +100,7 @@ uint8_t newMACAddress[] = {0xC0, 0x77, 0x43, 0xE2, 0x19, 0x84}; // Ends in 1984 
 // ═══════════════════════════════════════════════════════════════════════════
 // TEST MODE - Set to true for quick testing (short durations)
 // ═══════════════════════════════════════════════════════════════════════════
-#define TEST_MODE true  // ⚠️ SET TO false FOR PRODUCTION!
+#define TEST_MODE false  // ⚠️ SET TO false FOR PRODUCTION!
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SHIFT MODE TIMING CONFIGURATION (in milliseconds)

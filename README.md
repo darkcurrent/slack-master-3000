@@ -100,7 +100,7 @@ No fake 100% forever here! SlackMaster 3000 features a **hyper-realistic battery
 
 2. **Config:** Board: **Select your ESP32 Board** (e.g., ESP32 Dev Module, DOIT ESP32, etc.)
 
-3. **Compile & Upload:** Upload `slack_master_3000.ino`
+3. **Compile & Upload:** Upload `firmware/firmware.ino`
 
 4. **Pair:** Connect to **"MX Master 3S"** via Bluetooth.
 
@@ -110,9 +110,16 @@ No fake 100% forever here! SlackMaster 3000 features a **hyper-realistic battery
 
 ## ⚙️ Configuration
 
-Edit `slack_master_3000.ino` to customize:
+Edit `firmware/firmware.ino` to customize:
 
 ```cpp
+// ⚠️ DEBUGGING
+#define TEST_MODE false                   // Set true for quick testing (minutes -> seconds)
+
+// 🎮 CONTROLS (Capacitive Touch)
+#define MOVEMENT_TOUCH_PIN T0             // GPIO 4
+#define SHIFT_TOUCH_PIN T5                // GPIO 12
+
 // 🚀 Mode 1: Subtle Jiggle
 #define JIGGLE_INTERVAL 1000              // How often to twitch (ms)
 #define JIGGLE_AMPLITUDE 3                // Pixels to move (increase if Teams is stubborn)
@@ -128,6 +135,11 @@ Edit `slack_master_3000.ino` to customize:
 // 📺 Display Settings (adjust for your setup)
 #define RESOLUTION_PRESET 0               // 0=1080p, 1=1440p, 2=4K
 #define SCALING_PRESET 0                  // 0=100%, 1=125%, 2=150%, 3=175%, 4=200%
+
+// ⏰ Shift Timings (Search for "SHIFT MODE TIMING")
+#define BALANCED_WORK_MIN ...             // Adjust work duration (default: 40m)
+#define BALANCED_BREAK_MIN ...            // Adjust break duration (default: 5m)
+// ... customize Relaxed and Continuous modes in the code!
 
 // 🔵 Variable Oval Motion (Mode 2 - the main dance)
 #define OVAL_A_BASE 80                    // Horizontal groove
