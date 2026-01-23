@@ -24,14 +24,14 @@
 #include <BleMouse.h>
 #include <esp_mac.h>
 #include "feedback.h"
+#include "battery_manager.h"
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DEVICE CONFIGURATION
 // ═══════════════════════════════════════════════════════════════════════════
 #define DEVICE_NAME "MX Master 3S"           // Bluetooth device name
 #define DEVICE_MANUFACTURER "Logitech"       // Manufacturer string
-#define BATTERY_INITIAL 100                  // Starting battery level (%)
-#define BATTERY_DROP_INTERVAL 3600000        // Battery drops 1% per hour (ms)
+// Battery configuration moved to battery_manager.h/cpp
 
 // Logitech MAC Address OUI
 // Uses C0:77:43 (Logitech) + Random ending
@@ -100,7 +100,7 @@ uint8_t newMACAddress[] = {0xC0, 0x77, 0x43, 0xE2, 0x19, 0x84}; // Ends in 1984 
 // ═══════════════════════════════════════════════════════════════════════════
 // TEST MODE - Set to true for quick testing (short durations)
 // ═══════════════════════════════════════════════════════════════════════════
-#define TEST_MODE false  // ⚠️ SET TO false FOR PRODUCTION!
+#define TEST_MODE true  // ⚠️ SET TO false FOR PRODUCTION!
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SHIFT MODE TIMING CONFIGURATION (in milliseconds)
@@ -157,8 +157,9 @@ uint8_t newMACAddress[] = {0xC0, 0x77, 0x43, 0xE2, 0x19, 0x84}; // Ends in 1984 
 // ═══════════════════════════════════════════════════════════════════════════
 // BLE OBJECT & FEEDBACK
 // ═══════════════════════════════════════════════════════════════════════════
-BleMouse bleMouse(DEVICE_NAME, DEVICE_MANUFACTURER, BATTERY_INITIAL);
+BleMouse bleMouse(DEVICE_NAME, DEVICE_MANUFACTURER, 100); // Start with 100, manager will update
 MouseFeedback feedback;
+BatteryManager batteryManager;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // GLOBAL VARIABLES
@@ -177,10 +178,6 @@ unsigned long currentStateDuration = 0;
 
 // Timers
 unsigned long lastMouseAction = 0;
-unsigned long lastBatteryUpdate = 0;
-
-// Battery simulation
-uint8_t batteryLevel = BATTERY_INITIAL;
 
 // Movement mode touch detection (GPIO 4)
 unsigned long lastMovementTouchTime = 0;
@@ -337,6 +334,10 @@ void setup() {
   // Initialize BLE Mouse
   bleMouse.begin();
   
+  // Initialize Battery Manager
+  // Pass true for TEST_MODE to drain battery quickly
+  batteryManager.begin(&bleMouse, TEST_MODE);
+  
   // Initialize feedback module
   feedback.begin(&bleMouse, SCREEN_WIDTH, SCREEN_HEIGHT, SCALING_FACTOR);
   
@@ -366,15 +367,8 @@ void loop() {
   checkMovementTouch(now);
   checkShiftTouch(now);
   
-  // 2. Battery Simulation
-  if (now - lastBatteryUpdate >= BATTERY_DROP_INTERVAL) {
-    lastBatteryUpdate = now;
-    if (batteryLevel > 1) {
-      batteryLevel--;
-      bleMouse.setBatteryLevel(batteryLevel);
-      Serial.printf("[BATTERY] %d%%\n", batteryLevel);
-    }
-  }
+  // 2. Battery Manager Update
+  batteryManager.update(now);
   
   // 3. BLE Check
   if (!bleMouse.isConnected()) {

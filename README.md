@@ -19,7 +19,7 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 | ⏰ **Shift Modes** | 3 work/break patterns: Hustle Hard, Balanced, or European Engineer 🇪🇺 |
 | 📱 **Dual Touch Control** | GPIO 4 for movement modes, GPIO 12 for shift modes - no buttons! |
 | 🎨 **Visual Feedback** | Mouse draws circle+line patterns (1-3 times) when switching modes |
-| 🔋 **Battery Simulation** | Realistic drain (1%/hour) for authenticity |
+| 🔋 **Battery Simulation** | Persistent, realistic drain with "Logitech-style" curve. Dies & auto-replaces! |
 | 🎭 **Stealth Identity** | Appears as "MX Master 3S" by "Logitech" |
 | 🕵️‍♂️ **Paranoid Mode** | **Spoofs MAC Address** to match a real Logitech device (OUI C0:77:43) |
 
@@ -65,6 +65,25 @@ An ESP32-based BLE Mouse jiggler that keeps your computer awake and your status 
 > 💡 **Tip:** No need for buttons! Just touch the bare GPIO pin with your finger. High sensitivity settings make it work perfectly.
 >
 > ⚡ **Safety:** Before touching pins, touch the ESP32's metal shield first to discharge static electricity and protect the chip!
+
+---
+
+## 🔋 Battery Simulation (The Real MVP)
+
+No fake 100% forever here! SlackMaster 3000 features a **hyper-realistic battery simulation** that would make Logitech engineers proud (or confused).
+
+### Features
+
+| Feature | Description |
+|---------|-------------|
+| 💾 **Persistent Storage** | Battery level survives reboots. Unplug it, plug it back - still at 73%! |
+| 📉 **Non-Linear Curve** | Shows 100% for ages, then suddenly "Wait, 5%?!" Just like real life. |
+| 🎲 **Random Drain** | Drops 1% every 45-90 mins randomly. Because your "usage" varies, right? 😉 |
+| 💀 **Death & Rebirth** | At 0%, device disconnects. After a "human" delay (30s-2min), magically returns at 100%. |
+
+<p align="center">
+  <img src="assets/battery_curve.png" alt="Battery Discharge Curve" width="80%">
+</p>
 
 ---
 
