@@ -102,7 +102,7 @@ No fake 100% forever here! SlackMaster 3000 features a **hyper-realistic battery
 
 3. **Compile & Upload:** Upload `firmware/firmware.ino`
 
-4. **Pair:** Connect to **"MX Master 3S"** via Bluetooth.
+4. **Pair:** Connect to **"Logitech Pebble"** via Bluetooth.
 
 5. Enjoy your newfound freedom 🏝️
 
